@@ -103,6 +103,15 @@ ui <- navbarPage(
              "Box-Jenkins",
              tabPanel("Box-Jenkins",
                       box_jenkins_ui("box_jenkins"))
+  ),
+  
+  navbarMenu("Aggregate Planning",
+             tabPanel("Linear Programming",
+                      linear_programming_ui("linear_programming"))
+             # Group members add their tabs here, for example:
+             # tabPanel("Heuristic Plans", heuristic_plans_ui("heuristic_plans")),
+             # tabPanel("Transportation Method", transportation_ui("transportation")),
+             # tabPanel("Disaggregation", disaggregation_ui("disaggregation"))
   )
 )
 
@@ -115,6 +124,8 @@ server <- function(input, output, session) {
   holts_method_server("holts1")
   seasonal_server("seasonal")
   box_jenkins_server("box_jenkins")
+  
+  linear_programming_server("linear_programming")
 }
 
 shinyApp(ui, server)
