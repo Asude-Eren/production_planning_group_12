@@ -106,6 +106,8 @@ ui <- navbarPage(
   ),
   
   navbarMenu("Aggregate Planning",
+             tabPanel("Heuristic Plans",
+                      heuristicPlansUI("heuristic_plans")),
              tabPanel("Linear Programming",
                       linear_programming_ui("linear_programming"))
 
@@ -128,6 +130,7 @@ server <- function(input, output, session) {
   seasonal_server("seasonal")
   box_jenkins_server("box_jenkins")
   
+  heuristicPlansServer("heuristic_plans")
   linear_programming_server("linear_programming")
   
   from_to_chart_server("from_to_chart")
