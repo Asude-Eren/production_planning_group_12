@@ -2562,13 +2562,16 @@
   },
   "files": {
     ".RData": {
-      "checksum": "acb8df30ece501b045aa71bf48302c56"
+      "checksum": "d25e0e3a080f29d03d696fb91db75cf9"
     },
     "app.R": {
-      "checksum": "b28ef7e646a6963ee64d033362d07807"
+      "checksum": "e3de3f37757e1ca13a5202dd3da55cfc"
     },
     "R/aggregate planning/linear_programming.R": {
       "checksum": "05d47b456a456ee7658c82b9148f47b5"
+    },
+    "R/facility layout/from_to_chart.R": {
+      "checksum": "662a204ee3d27580d048916b4a39d6ed"
     },
     "R/forecasting/box_jenkins/box_jenkins.R": {
       "checksum": "f9fe9d35be2c5dc41a4ecf1e9384e1df"

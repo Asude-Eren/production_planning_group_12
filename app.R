@@ -108,10 +108,13 @@ ui <- navbarPage(
   navbarMenu("Aggregate Planning",
              tabPanel("Linear Programming",
                       linear_programming_ui("linear_programming"))
-             # Group members add their tabs here, for example:
-             # tabPanel("Heuristic Plans", heuristic_plans_ui("heuristic_plans")),
-             # tabPanel("Transportation Method", transportation_ui("transportation")),
-             # tabPanel("Disaggregation", disaggregation_ui("disaggregation"))
+
+  ),
+  
+  navbarMenu("Facility Layout",
+             tabPanel("From-to Chart",
+                      from_to_chart_ui("from_to_chart"))
+
   )
 )
 
@@ -126,6 +129,8 @@ server <- function(input, output, session) {
   box_jenkins_server("box_jenkins")
   
   linear_programming_server("linear_programming")
+  
+  from_to_chart_server("from_to_chart")
 }
 
 shinyApp(ui, server)
