@@ -95,9 +95,14 @@ ui <- navbarPage(
              "----",
              
              "Seasonal series",
-             tabPanel("Seasonal Analysis",
-                      seasonal_ui("seasonal")),
+             tabPanel("Seasonal Factors (Quick & Dirty)",
+                      seasonal_quick_ui("seasonal_quick")),
+             tabPanel("Seasonal Decomposition (MA)",
+                      seasonal_decomp_ui("seasonal_decomp")),
+             tabPanel("Winters' Method",
+                      winters_method_ui("winters1")),
              
+            
              "----",
              
              "Box-Jenkins",
@@ -127,8 +132,10 @@ server <- function(input, output, session) {
   weighted_moving_average_server("weighted_moving_average")
   simple_exponential_server("ses_mod")
   holts_method_server("holts1")
-  seasonal_server("seasonal")
-  box_jenkins_server("box_jenkins")
+  seasonal_quick_server("seasonal_quick")
+  seasonal_decomp_server("seasonal_decomp")
+  winters_method_server("winters1")
+    box_jenkins_server("box_jenkins")
   
   heuristicPlansServer("heuristic_plans")
   linear_programming_server("linear_programming")
