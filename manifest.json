@@ -1658,7 +1658,7 @@
         "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2026-11-07 15:20:02 UTC",
-        "Built": "R 4.6.2; ; 2026-11-08 15:28:42 UTC; windows",
+        "Built": "R 4.6.2; ; 2026-11-07 16:51:25 UTC; windows",
         "RemoteType": "standard",
         "RemotePkgRef": "otel",
         "RemoteRef": "otel",
@@ -2548,7 +2548,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "7aa8d9cc0b47d7f963066d819570b44f"
+      "checksum": "31ee7e1419d725beb1a10eec0b3d8ce4"
     },
     "R/aggregate planning/heuristic_plans.R": {
       "checksum": "f537a59e18ffc6315aa7df5ae8ecb9ee"
@@ -2556,14 +2556,20 @@
     "R/aggregate planning/linear_programming.R": {
       "checksum": "05d47b456a456ee7658c82b9148f47b5"
     },
+    "R/aggregate planning/transportation_method.R": {
+      "checksum": "f7755a91e9ed4655f7ae4fa8df8c5393"
+    },
     "R/facility layout/from_to_chart.R": {
       "checksum": "662a204ee3d27580d048916b4a39d6ed"
     },
     "R/forecasting/box_jenkins/box_jenkins.R": {
       "checksum": "f9fe9d35be2c5dc41a4ecf1e9384e1df"
     },
+    "R/forecasting/seasonal_series/seasonal_module.R": {
+      "checksum": "c5221c43d8fb71a04e1f4f3054393c48"
+    },
     "R/forecasting/seasonal_series/seasonal_series.R": {
-      "checksum": "8799ad7942e9c97703b2db45ca6fffaa"
+      "checksum": "cc380b6c20eb8487a68d9011f297ba45"
     },
     "R/forecasting/stationary_series/moving_average.R": {
       "checksum": "11e9f9a3bc71f1a6b060e3108b3ea430"

@@ -114,8 +114,9 @@ ui <- navbarPage(
              tabPanel("Heuristic Plans",
                       heuristicPlansUI("heuristic_plans")),
              tabPanel("Linear Programming",
-                      linear_programming_ui("linear_programming"))
-
+                      linear_programming_ui("linear_programming")),
+             tabPanel("Transportation Method",
+                      transportation_ui("transportation"))
   ),
   
   navbarMenu("Facility Layout",
@@ -139,6 +140,7 @@ server <- function(input, output, session) {
   
   heuristicPlansServer("heuristic_plans")
   linear_programming_server("linear_programming")
+  transportation_server("transportation")
   
   from_to_chart_server("from_to_chart")
 }
