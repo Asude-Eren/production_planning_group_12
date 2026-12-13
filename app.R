@@ -1,4 +1,4 @@
-library(shiny)
+ library(shiny)
 library(bslib)
 library(forecast)
 
@@ -85,6 +85,8 @@ ui <- navbarPage(
                       weighted_moving_average_ui("weighted_moving_average")),
              tabPanel("Simple Exponential Smoothing",
                       simple_exponential_ui("ses_mod")),
+             tabPanel("Seasonal Factors (Quick & Dirty)",
+                      seasonal_quick_ui("seasonal_quick")),
              
              "----",
              
@@ -95,8 +97,7 @@ ui <- navbarPage(
              "----",
              
              "Seasonal series",
-             tabPanel("Seasonal Factors (Quick & Dirty)",
-                      seasonal_quick_ui("seasonal_quick")),
+             
              tabPanel("Seasonal Decomposition (MA)",
                       seasonal_decomp_ui("seasonal_decomp")),
              tabPanel("Winters' Method",
@@ -116,7 +117,9 @@ ui <- navbarPage(
              tabPanel("Linear Programming",
                       linear_programming_ui("linear_programming")),
              tabPanel("Transportation Method",
-                      transportation_ui("transportation"))
+                      transportation_ui("transportation")),
+             tabPanel("Disaggregation (Square-Root Rule)",
+                      disaggregation_ui("disaggregation"))
   ),
   
   navbarMenu("Facility Layout",
@@ -141,6 +144,7 @@ server <- function(input, output, session) {
   heuristicPlansServer("heuristic_plans")
   linear_programming_server("linear_programming")
   transportation_server("transportation")
+  disaggregation_server("disaggregation")
   
   from_to_chart_server("from_to_chart")
 }
