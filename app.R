@@ -21,24 +21,33 @@ app_theme <- bs_theme(
 )
 
 app_css <- sprintf("
-  /* Top bar: solid navy, active item becomes a folder tab */
-  .navbar { background: %1$s !important; box-shadow: none;
-            padding: 8px 16px 0 16px; }
-  .navbar > .container-fluid { flex-wrap: wrap; align-items: flex-end; }
+  /* Top bar: solid navy, active item becomes a folder tab that sits on the bottom edge */
+  .navbar { background: %1$s !important; box-shadow: none; border: 0;
+            padding: 16px 24px 0 24px; min-height: 72px; }
+  .navbar > .container-fluid { flex-wrap: wrap; align-items: flex-end;
+                               padding: 0; margin: 0; }
   .navbar-brand { font-family: 'IBM Plex Serif', serif; font-weight: 600;
-                  color: #FFFFFF !important; padding-bottom: 8px; margin-right: 28px; }
+                  font-size: 1.3rem; line-height: 1.2; color: #FFFFFF !important;
+                  padding: 0 0 13px 0; margin: 0 36px 0 0; }
 
   /* Menu always in one row, never collapsed */
   .navbar-toggler { display: none !important; }
+  .navbar .navbar-collapse { display: flex !important; flex-basis: auto; flex-grow: 1;
+                             align-items: flex-end; }
   .navbar .navbar-nav { flex-direction: row !important; flex-wrap: wrap;
-                        align-items: flex-end; }
+                        align-items: flex-end; margin: 0; padding: 0; gap: 2px; }
+  .navbar .navbar-nav .nav-item { margin: 0; }
   .navbar .navbar-nav .dropdown-menu { position: absolute !important; }
 
-  .navbar .nav-link { color: rgba(255,255,255,.85) !important; font-weight: 500;
-                      padding: .6rem 1.2rem; border-radius: 3px 3px 0 0; }
+  .navbar .nav-link { color: rgba(255,255,255,.88) !important; font-weight: 500;
+                      line-height: 1.2; padding: .8rem 1.25rem;
+                      border-radius: 4px 4px 0 0; }
   .navbar .nav-link:hover { background: rgba(255,255,255,.12); color: #FFFFFF !important; }
   .navbar .nav-link.active,
   .navbar .nav-link.show { background: %2$s; color: %1$s !important; font-weight: 600; }
+  /* No clipped focus ring on the tabs: keyboard focus is shown as an inner underline */
+  .navbar .nav-link:focus, .navbar .nav-link:focus-visible { outline: none; box-shadow: none; }
+  .navbar .nav-link:focus-visible { box-shadow: inset 0 -3px 0 %4$s; }
 
   .dropdown-menu { background: #FFFFFF; border: 1px solid %3$s; border-top: 3px solid %1$s;
                    border-radius: 0 0 3px 3px; box-shadow: none; padding: 6px 0;
@@ -50,7 +59,7 @@ app_css <- sprintf("
   .dropdown-item.active { background: %1$s; color: #FFFFFF; }
 
   /* Working area */
-  .container-fluid { padding-top: 24px; padding-bottom: 32px; }
+  .container-fluid { padding-top: 20px; padding-bottom: 32px; }
   .navbar > .container-fluid { padding-top: 0; padding-bottom: 0; }
   h1, h2, h3, h4 { color: %1$s; }
   .well { background: #FFFFFF; border: 1px solid %3$s; border-radius: 2px; box-shadow: none; }
@@ -62,6 +71,7 @@ app_css <- sprintf("
   .form-control, .selectize-input { border-radius: 2px !important; border-color: #AAB4C8; }
   a:focus-visible, button:focus-visible, .form-control:focus {
     outline: 3px solid %4$s; outline-offset: 2px; }
+  .navbar a:focus-visible { outline: none; }
   table.dataTable thead th, .table thead th { border-bottom: 2px solid %1$s; }
 ", navy, page, edge, focus)
 
