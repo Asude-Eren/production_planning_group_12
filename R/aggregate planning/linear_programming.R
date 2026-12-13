@@ -77,7 +77,7 @@ linear_programming_ui <- function(id) {
       }
 
       /* Plot legend */
-      .lp-legend { font-size: 12px; margin: 2px 0 4px 0; color: #26324A; }
+      .lp-legend { font-size: 12px; margin: 2px 0 6px 0; color: #26324A; }
       .lp-dot {
         display: inline-block; width: 10px; height: 10px; border-radius: 50%;
         margin: 0 5px 0 16px; vertical-align: middle;
@@ -86,8 +86,18 @@ linear_programming_ui <- function(id) {
       .lp-dot-square  { border-radius: 2px; }
       .lp-dot-diamond { border-radius: 2px; transform: rotate(45deg); }
 
+      /* Plot box: keeps the plot inside its own frame so nothing overlaps */
+      .lp-plot-box {
+        background: #fff; border: 1px solid #CBD5E3; border-radius: 8px;
+        padding: 6px; overflow: hidden; position: relative;
+        width: 100%; max-width: 100%; box-sizing: border-box;
+      }
+      .lp-plot-box .shiny-plot-output { max-width: 100%; }
+      .lp-plot-box img { display: block; max-width: 100%; }
+
       /* Small note */
       .lp-note { font-size: 11.5px; color: #6B7A94; margin-top: 4px; }
+      .lp-note-plot { clear: both; display: block; margin-top: 12px; margin-bottom: 8px; }
       .lp-warn { font-size: 11.5px; color: #B5472B; margin: 4px 0 8px 0; }
     "))),
     
@@ -185,8 +195,12 @@ linear_programming_ui <- function(id) {
                         span(class = "lp-dot", style = "background:#2C3E63;"), "Cumulative production",
                         span(class = "lp-dot lp-dot-square", style = "background:#E76F51;"), "Cumulative net demand"
                     ),
-                    plotOutput(ns("cum_plot"), height = "320px"),
-                    div(class = "lp-note", textOutput(ns("net_note"))),
+                    
+                    # Plot inside its own framed box (prevents overlap with the note below)
+                    div(class = "lp-plot-box",
+                        plotOutput(ns("cum_plot"), height = "340px", width = "100%")
+                    ),
+                    div(class = "lp-note lp-note-plot", textOutput(ns("net_note"))),
                     
                     h4("Aggregate plan (LP solution)"),
                     div(class = "lp-scroll", tableOutput(ns("plan_table"))),
@@ -554,18 +568,25 @@ linear_programming_server <- function(id) {
       cp  <- cumsum(p$P + p$S)
       cnd <- cumsum(net_demand())
       
-      par(bg = "#FFFFFF", mar = c(if (n > 8) 6 else 4, 4, 2.5, 1), cex.main = 1,
-          cex.lab = 0.9, cex.axis = 0.85)
-      plot(1:n, cp, type = "o", pch = 16, cex = 0.7, col = "#2C3E63", lwd = 1.5,
+      par(bg = "#FFFFFF",
+          mar = c(if (n > 8) 7 else 5, 4.5, 3, 1.5),
+          cex.main = 1, cex.lab = 0.9, cex.axis = 0.85)
+      
+      # Empty frame first, so both lines are drawn on top of the grid
+      plot(1:n, cp, type = "n",
            ylim = range(c(cp, cnd)), xaxt = "n",
            xlab = "", ylab = "Cumulative units",
            main = "Cumulative production vs. cumulative net demand")
       axis(1, at = 1:n, labels = nm, las = if (n > 8) 2 else 1)
-      mtext("Period", side = 1, line = if (n > 8) 5 else 2.5, cex = 0.9)
+      mtext("Period", side = 1, line = if (n > 8) 5.5 else 3, cex = 0.9)
       grid(col = "#E1E8F1")
-      lines(1:n, cnd, type = "o", pch = 15, cex = 0.6, lwd = 1.5, col = "#E76F51")
-      lines(1:n, cp, type = "o", pch = 16, cex = 0.7, lwd = 1.5, col = "#2C3E63")
-    })
+      
+      # Net demand: thicker line underneath, so it stays visible
+      # even when it coincides with cumulative production
+      lines(1:n, cnd, type = "o", pch = 15, cex = 1.1, lwd = 4, col = "#E76F51")
+      # Cumulative production: thinner line on top
+      lines(1:n, cp, type = "o", pch = 16, cex = 0.8, lwd = 1.8, col = "#2C3E63")
+    }, res = 96)
     
     output$net_note <- renderText({
       paste0("Net demand = demand \u2212 starting inventory (first period) + ending ",
