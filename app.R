@@ -1,4 +1,4 @@
- library(shiny)
+library(shiny)
 library(bslib)
 library(forecast)
 
@@ -103,7 +103,7 @@ ui <- navbarPage(
              tabPanel("Winters' Method",
                       winters_method_ui("winters1")),
              
-            
+             
              "----",
              
              "Box-Jenkins",
@@ -125,7 +125,11 @@ ui <- navbarPage(
   navbarMenu("Facility Layout",
              tabPanel("From-to Chart",
                       from_to_chart_ui("from_to_chart"))
-
+  ),
+  
+  navbarMenu("Facility Location",
+             tabPanel("Weighted Factor & Break-even",
+                      location_weighted_breakeven_ui("loc_wb"))
   )
 )
 
@@ -139,7 +143,7 @@ server <- function(input, output, session) {
   seasonal_quick_server("seasonal_quick")
   seasonal_decomp_server("seasonal_decomp")
   winters_method_server("winters1")
-    box_jenkins_server("box_jenkins")
+  box_jenkins_server("box_jenkins")
   
   heuristicPlansServer("heuristic_plans")
   linear_programming_server("linear_programming")
@@ -147,6 +151,8 @@ server <- function(input, output, session) {
   disaggregation_server("disaggregation")
   
   from_to_chart_server("from_to_chart")
+  
+  location_weighted_breakeven_server("loc_wb")
 }
 
 shinyApp(ui, server)
