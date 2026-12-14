@@ -134,7 +134,9 @@ ui <- navbarPage(
   
   navbarMenu("Facility Layout",
              tabPanel("From-to Chart",
-                      from_to_chart_ui("from_to_chart"))
+                      from_to_chart_ui("from_to_chart")),
+             tabPanel("Assignment Model",
+                      assignment_model_ui("assignment_model"))
   ),
   
   navbarMenu("Facility Location",
@@ -161,6 +163,7 @@ server <- function(input, output, session) {
   disaggregation_server("disaggregation")
   
   from_to_chart_server("from_to_chart")
+  assignment_model_server("assignment_model")
   
   location_weighted_breakeven_server("loc_wb")
 }
