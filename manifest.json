@@ -1658,7 +1658,7 @@
         "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2026-11-07 15:20:02 UTC",
-        "Built": "R 4.6.2; ; 2026-11-07 16:51:25 UTC; windows",
+        "Built": "R 4.6.2; ; 2026-11-08 15:28:42 UTC; windows",
         "RemoteType": "standard",
         "RemotePkgRef": "otel",
         "RemoteRef": "otel",
@@ -2548,7 +2548,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "e9ce538a3a58d3733591a9ed04a52fdb"
+      "checksum": "fb567f46969dce09b793e79ea3456fdc"
     },
     "R/aggregate planning/disaggregation.R": {
       "checksum": "c504f28fbe3e794d8efa47b60b49982b"
@@ -2567,6 +2567,9 @@
     },
     "R/facility layout/from_to_chart.R": {
       "checksum": "662a204ee3d27580d048916b4a39d6ed"
+    },
+    "R/facility location/load_distance_cog.R": {
+      "checksum": "87d67d1e508bedc68deedb0aea77839f"
     },
     "R/facility location/location_weighted_breakeven.R": {
       "checksum": "7c5c925c2d6f783f84dff179816c1281"
