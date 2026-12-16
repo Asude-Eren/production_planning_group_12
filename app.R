@@ -1,4 +1,4 @@
-library(shiny)
+ library(shiny)
 library(bslib)
 library(forecast)
 
@@ -141,7 +141,10 @@ ui <- navbarPage(
   
   navbarMenu("Facility Location",
              tabPanel("Weighted Factor & Break-even",
-                      location_weighted_breakeven_ui("loc_wb"))
+                      location_weighted_breakeven_ui("loc_wb")),
+             tabPanel("Load-Distance & Centre of Gravity",
+                      load_distance_cog_ui("load_distance_cog"))
+             
   )
 )
 
@@ -166,6 +169,8 @@ server <- function(input, output, session) {
   assignment_model_server("assignment_model")
   
   location_weighted_breakeven_server("loc_wb")
+  load_distance_cog_server("load_distance_cog")
+  
 }
 
 shinyApp(ui, server)
