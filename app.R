@@ -143,7 +143,10 @@ ui <- navbarPage(
              tabPanel("Weighted Factor & Break-even",
                       location_weighted_breakeven_ui("loc_wb")),
              tabPanel("Load-Distance & Centre of Gravity",
-                      load_distance_cog_ui("load_distance_cog"))
+                      load_distance_cog_ui("load_distance_cog")),
+             tabPanel("Single Facility Minisum (Rectilinear & Weiszfeld)",
+                      single_facility_minisum_ui("single_facility_minisum"))
+             
              
   )
 )
@@ -170,6 +173,8 @@ server <- function(input, output, session) {
   
   location_weighted_breakeven_server("loc_wb")
   load_distance_cog_server("load_distance_cog")
+  single_facility_minisum_server("single_facility_minisum")
+  
   
 }
 
