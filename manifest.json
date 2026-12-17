@@ -2548,7 +2548,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "f367e7e06d21327474d1e361c59156bd"
+      "checksum": "287881c6c85a86866f941e723d3a58db"
     },
     "R/aggregate planning/disaggregation.R": {
       "checksum": "c504f28fbe3e794d8efa47b60b49982b"
@@ -2597,6 +2597,9 @@
     },
     "R/forecasting/trend_series/holts_method.R": {
       "checksum": "5919c91a48224a76830809069c9c7919"
+    },
+    "R/inventory planning/eoq_reorder_point.R": {
+      "checksum": "aae6125205ed88338d2bc5e746195833"
     },
     "R/learning_curve.R": {
       "checksum": "9b20a6e9c563a628f70a59d1d89a1f05"
