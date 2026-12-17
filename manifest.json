@@ -2548,7 +2548,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "fb567f46969dce09b793e79ea3456fdc"
+      "checksum": "f367e7e06d21327474d1e361c59156bd"
     },
     "R/aggregate planning/disaggregation.R": {
       "checksum": "c504f28fbe3e794d8efa47b60b49982b"
@@ -2573,6 +2573,9 @@
     },
     "R/facility location/location_weighted_breakeven.R": {
       "checksum": "7c5c925c2d6f783f84dff179816c1281"
+    },
+    "R/facility location/single_facility_minisum.R": {
+      "checksum": "f083a05915af5e133820695fb0dd8900"
     },
     "R/forecasting/box_jenkins/box_jenkins.R": {
       "checksum": "f9fe9d35be2c5dc41a4ecf1e9384e1df"
