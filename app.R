@@ -148,8 +148,13 @@ ui <- navbarPage(
                       single_facility_minisum_ui("single_facility_minisum"))
              
              
+  ),
+  
+  navbarMenu("Inventory Planning",
+             tabPanel("EOQ and Reorder Point",
+                      eoq_reorder_point_ui("eoq_rop"))
   )
-)
+ )
 
 server <- function(input, output, session) {
   learning_curve_server("learning_curve")
@@ -175,6 +180,7 @@ server <- function(input, output, session) {
   load_distance_cog_server("load_distance_cog")
   single_facility_minisum_server("single_facility_minisum")
   
+  eoq_reorder_point_server("eoq_rop")
   
 }
 
