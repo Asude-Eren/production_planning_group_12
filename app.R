@@ -1,4 +1,4 @@
- library(shiny)
+library(shiny)
 library(bslib)
 library(forecast)
 
@@ -151,10 +151,12 @@ ui <- navbarPage(
   ),
   
   navbarMenu("Inventory Planning",
+             tabPanel("ABC Analysis",
+                      abc_analysis_ui("abc")),
              tabPanel("EOQ and Reorder Point",
                       eoq_reorder_point_ui("eoq_rop"))
   )
- )
+)
 
 server <- function(input, output, session) {
   learning_curve_server("learning_curve")
@@ -180,6 +182,7 @@ server <- function(input, output, session) {
   load_distance_cog_server("load_distance_cog")
   single_facility_minisum_server("single_facility_minisum")
   
+  abc_analysis_server("abc")
   eoq_reorder_point_server("eoq_rop")
   
 }
