@@ -76,7 +76,7 @@ app_css <- sprintf("
 ", navy, page, edge, focus)
 
 ui <- navbarPage(
-  title = "Production Planning",
+  title = "Production Planning & Control I",
   id = "nav",
   theme = app_theme,
   header = tags$head(tags$style(HTML(app_css))),
