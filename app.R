@@ -136,7 +136,9 @@ ui <- navbarPage(
              tabPanel("From-to Chart",
                       from_to_chart_ui("from_to_chart")),
              tabPanel("Assignment Model",
-                      assignment_model_ui("assignment_model"))
+                      assignment_model_ui("assignment_model")),
+             tabPanel("Pairwise Exchange (CRAFT)", 
+                      pairwise_exchange_ui("pairwise_exchange"))
   ),
   
   navbarMenu("Facility Location",
@@ -177,6 +179,7 @@ server <- function(input, output, session) {
   
   from_to_chart_server("from_to_chart")
   assignment_model_server("assignment_model")
+  pairwise_exchange_server("pairwise_exchange")
   
   location_weighted_breakeven_server("loc_wb")
   load_distance_cog_server("load_distance_cog")
