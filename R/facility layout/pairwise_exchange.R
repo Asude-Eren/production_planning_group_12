@@ -21,6 +21,216 @@ get_slide_example_10_4 <- function() {
   )
 }
 
+pe_to_num <- function(vec) {
+  if (is.numeric(vec)) return(as.numeric(vec))
+  s <- trimws(as.character(vec))
+  s[s == "" | s == "-" | s == "\u2014"] <- NA
+  s <- gsub(",", ".", s, fixed = TRUE)
+  suppressWarnings(as.numeric(s))
+}
+
+pe_drop_empty_rows <- function(df) {
+  if (nrow(df) == 0) return(df)
+  keep <- apply(df, 1, function(r) {
+    any(!is.na(r) & nzchar(trimws(as.character(r))))
+  })
+  df[keep, , drop = FALSE]
+}
+
+pe_read_csv_smart <- function(path) {
+  first_line <- readLines(path, n = 1, warn = FALSE)
+  if (length(first_line) == 0) stop("The uploaded CSV file is empty.")
+  first_line <- sub("^\ufeff", "", first_line)
+  
+  semi_pos <- gregexpr(";", first_line, fixed = TRUE)[[1]]
+  comma_pos <- gregexpr(",", first_line, fixed = TRUE)[[1]]
+  n_semi <- if (semi_pos[1] == -1) 0 else length(semi_pos)
+  n_comma <- if (comma_pos[1] == -1) 0 else length(comma_pos)
+  
+  sep_char <- if (n_semi > n_comma) ";" else ","
+  
+  df <- read.table(
+    path,
+    header = TRUE,
+    sep = sep_char,
+    quote = "\"",
+    comment.char = "",
+    fill = TRUE,
+    check.names = FALSE,
+    stringsAsFactors = FALSE,
+    colClasses = "character"
+  )
+  if (ncol(df) > 0) {
+    colnames(df)[1] <- sub("^\ufeff", "", colnames(df)[1])
+  }
+  df
+}
+
+pe_read_single_df <- function(file_path, file_name) {
+  ext <- tolower(tools::file_ext(file_name))
+  if (ext == "csv") {
+    return(pe_read_csv_smart(file_path))
+  } else if (ext %in% c("xlsx", "xls")) {
+    if (!requireNamespace("readxl", quietly = TRUE)) {
+      stop("The 'readxl' package is required to read Excel files.")
+    }
+    return(as.data.frame(
+      readxl::read_excel(file_path, sheet = 1, .name_repair = "minimal"),
+      stringsAsFactors = FALSE
+    ))
+  } else {
+    stop("Unsupported file format. Please upload an .xlsx, .xls, or .csv file.")
+  }
+}
+
+pe_find_coord_cols <- function(df) {
+  cn <- tolower(trimws(colnames(df)))
+  dept_col <- which(cn %in% c("department", "dept", "name", "id", "departments"))[1]
+  x_col <- which(cn %in% c("x", "x_coord", "centroid_x", "x coordinate"))[1]
+  y_col <- which(cn %in% c("y", "y_coord", "centroid_y", "y coordinate"))[1]
+  
+  if (is.na(dept_col)) dept_col <- 1
+  if (is.na(x_col)) x_col <- 2
+  if (is.na(y_col)) y_col <- 3
+  
+  if (length(unique(c(dept_col, x_col, y_col))) < 3) {
+    dept_col <- 1; x_col <- 2; y_col <- 3
+  }
+  list(dept = dept_col, x = x_col, y = y_col)
+}
+
+pe_parse_single_table <- function(df) {
+  df <- pe_drop_empty_rows(df)
+  if (nrow(df) < 2) stop("At least 2 departments (rows) are required.")
+  
+  cols <- pe_find_coord_cols(df)
+  # Ignore optional trailing "Total" row if present
+  dept_lower <- tolower(trimws(as.character(df[[cols$dept]])))
+  df <- df[is.na(dept_lower) | dept_lower != "total", , drop = FALSE]
+  
+  n <- nrow(df)
+  if (n < 2) stop("At least 2 departments (rows) are required.")
+  if (n > 20) stop("Maximum supported number of departments is 20.")
+  if (ncol(df) < n + 3) {
+    stop(paste0(
+      "Expected at least ", n + 3,
+      " columns (Department, X, Y, plus ", n, " flow columns), found ", ncol(df), "."
+    ))
+  }
+  
+  flow_cols <- setdiff(seq_len(ncol(df)), c(cols$dept, cols$x, cols$y))
+  if (length(flow_cols) < n) {
+    stop(paste0("Not enough flow columns. Expected ", n, ", found ", length(flow_cols), "."))
+  }
+  flow_cols <- flow_cols[seq_len(n)]
+  
+  names_vec <- trimws(as.character(df[[cols$dept]]))
+  empty_nm <- is.na(names_vec) | !nzchar(names_vec)
+  if (any(empty_nm)) {
+    names_vec[empty_nm] <- paste0("D", which(empty_nm))
+  }
+  
+  x_vec <- pe_to_num(df[[cols$x]])
+  y_vec <- pe_to_num(df[[cols$y]])
+  if (any(is.na(x_vec)) || any(is.na(y_vec))) {
+    stop("X and Y centroid coordinates must be valid numeric values with no blanks.")
+  }
+  
+  flow_mat <- matrix(0, nrow = n, ncol = n)
+  for (j in seq_len(n)) {
+    vals <- pe_to_num(df[[flow_cols[j]]])
+    vals[is.na(vals)] <- 0
+    flow_mat[, j] <- vals
+  }
+  
+  if (any(flow_mat < 0)) stop("Flow matrix values must be non-negative.")
+  diag(flow_mat) <- 0
+  
+  list(names = names_vec, x = x_vec, y = y_vec, flow = flow_mat)
+}
+
+pe_parse_two_tables <- function(df_coords, df_flow) {
+  df_coords <- pe_drop_empty_rows(df_coords)
+  df_flow <- pe_drop_empty_rows(df_flow)
+  
+  if (nrow(df_coords) < 2) stop("Centroids data must contain at least 2 departments.")
+  if (ncol(df_coords) < 3) stop("Centroids data must have at least 3 columns: Department, X, Y.")
+  
+  cols <- pe_find_coord_cols(df_coords)
+  dept_lower <- tolower(trimws(as.character(df_coords[[cols$dept]])))
+  df_coords <- df_coords[is.na(dept_lower) | dept_lower != "total", , drop = FALSE]
+  
+  n <- nrow(df_coords)
+  if (n < 2) stop("Centroids data must contain at least 2 departments.")
+  if (n > 20) stop("Maximum supported number of departments is 20.")
+  
+  names_vec <- trimws(as.character(df_coords[[cols$dept]]))
+  empty_nm <- is.na(names_vec) | !nzchar(names_vec)
+  if (any(empty_nm)) names_vec[empty_nm] <- paste0("D", which(empty_nm))
+  
+  x_vec <- pe_to_num(df_coords[[cols$x]])
+  y_vec <- pe_to_num(df_coords[[cols$y]])
+  if (any(is.na(x_vec)) || any(is.na(y_vec))) {
+    stop("X and Y coordinates must be valid numeric values.")
+  }
+  
+  if (nrow(df_flow) < n) {
+    stop(paste0("Flow matrix must have at least ", n, " rows."))
+  }
+  df_flow <- df_flow[seq_len(n), , drop = FALSE]
+  
+  if (ncol(df_flow) >= n + 1) {
+    flow_part <- df_flow[, 2:(n + 1), drop = FALSE]
+  } else if (ncol(df_flow) == n) {
+    flow_part <- df_flow[, seq_len(n), drop = FALSE]
+  } else {
+    stop(paste0("Flow matrix must have ", n, " or ", n + 1, " columns."))
+  }
+  
+  flow_mat <- matrix(0, nrow = n, ncol = n)
+  for (j in seq_len(n)) {
+    vals <- pe_to_num(flow_part[[j]])
+    vals[is.na(vals)] <- 0
+    flow_mat[, j] <- vals
+  }
+  
+  if (any(flow_mat < 0)) stop("Flow matrix values must be non-negative.")
+  diag(flow_mat) <- 0
+  
+  list(names = names_vec, x = x_vec, y = y_vec, flow = flow_mat)
+}
+
+pe_parse_uploaded_file <- function(file_path, file_name) {
+  ext <- tolower(tools::file_ext(file_name))
+  
+  if (ext == "csv") {
+    df <- pe_read_csv_smart(file_path)
+    return(pe_parse_single_table(df))
+  } else if (ext %in% c("xlsx", "xls")) {
+    if (!requireNamespace("readxl", quietly = TRUE)) {
+      stop("The 'readxl' package is required to read Excel files.")
+    }
+    sheets <- readxl::excel_sheets(file_path)
+    df1 <- as.data.frame(
+      readxl::read_excel(file_path, sheet = 1, .name_repair = "minimal"),
+      stringsAsFactors = FALSE
+    )
+    df1_clean <- pe_drop_empty_rows(df1)
+    
+    if (length(sheets) == 1 || ncol(df1_clean) >= nrow(df1_clean) + 3) {
+      return(pe_parse_single_table(df1_clean))
+    }
+    
+    df2 <- as.data.frame(
+      readxl::read_excel(file_path, sheet = 2, .name_repair = "minimal"),
+      stringsAsFactors = FALSE
+    )
+    return(pe_parse_two_tables(df1_clean, df2))
+  } else {
+    stop("Unsupported file format. Please upload an .xlsx, .xls, or .csv file.")
+  }
+}
+
 pe_rectilinear_dist <- function(x, y) {
   n <- length(x)
   d <- matrix(0, nrow = n, ncol = n)
@@ -78,7 +288,6 @@ run_pairwise_exchange <- function(names, x, y, flow, unit_cost = 1, max_iter = 1
         cand_x <- cur_x
         cand_y <- cur_y
         
-        # Swap centroids of departments i and j
         cand_x[i] <- cur_x[j]
         cand_x[j] <- cur_x[i]
         cand_y[i] <- cur_y[j]
@@ -116,7 +325,6 @@ run_pairwise_exchange <- function(names, x, y, flow, unit_cost = 1, max_iter = 1
       best_row <- which(cand_df$i_idx == bi & cand_df$j_idx == bj)
       cand_df$Status[best_row] <- "Best Exchange (Applied)"
       
-      # Apply winning centroid swap
       tmp_x <- cur_x[bi]; cur_x[bi] <- cur_x[bj]; cur_x[bj] <- tmp_x
       tmp_y <- cur_y[bi]; cur_y[bi] <- cur_y[bj]; cur_y[bj] <- tmp_y
       
@@ -208,7 +416,6 @@ pe_draw_layout <- function(coords, flow, title_text) {
   )
   grid(col = "#E5E7EB", lty = 1)
   
-  # Draw combined flow connections (line width proportional to flow)
   sym_flow <- flow + t(flow)
   max_f <- max(sym_flow)
   if (max_f > 0 && n > 1) {
@@ -293,44 +500,119 @@ pairwise_exchange_ui <- function(id) {
         background-color: #DCFCE7 !important;
         font-weight: 600;
       }
+      .pe-section-box {
+        background-color: #F8FAFC;
+        border: 1px solid #CBD5E1;
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+      .pe-example-box {
+        background-color: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
     ")),
     
-    titlePanel("Facility Layout — Pairwise Exchange (CRAFT Idea)"),
+    titlePanel("Facility Layout \u2014 Pairwise Exchange (CRAFT Idea)"),
     
     sidebarLayout(
       sidebarPanel(
         width = 5,
-        h4("1. Problem Setup"),
+        
+        # --- Section A: Upload Custom Excel / CSV Files ---
+        div(
+          class = "pe-section-box",
+          h4(style = "margin-top: 0;", "1. Upload Custom Data (.xlsx / .csv)"),
+          radioButtons(
+            ns("upload_mode"),
+            label = NULL,
+            choices = c(
+              "Single file (Combined table or 2-sheet Excel)" = "single",
+              "Two separate files (Centroids + Flow Matrix)" = "two"
+            ),
+            selected = "single"
+          ),
+          conditionalPanel(
+            condition = "input.upload_mode == 'single'",
+            ns = ns,
+            fileInput(
+              ns("upload_file"),
+              "Choose Excel (.xlsx, .xls) or CSV (.csv) file",
+              accept = c(".xlsx", ".xls", ".csv")
+            )
+          ),
+          conditionalPanel(
+            condition = "input.upload_mode == 'two'",
+            ns = ns,
+            fileInput(
+              ns("upload_coords"),
+              "Centroids file (Department, X, Y)",
+              accept = c(".xlsx", ".xls", ".csv")
+            ),
+            fileInput(
+              ns("upload_flow"),
+              "Flow Matrix file (From Row -> To Column)",
+              accept = c(".xlsx", ".xls", ".csv")
+            )
+          ),
+          tags$details(
+            style = "font-size: 11.5px; color: #475569; margin-top: -6px;",
+            tags$summary(style = "cursor: pointer; font-weight: 600;", "Expected file format"),
+            tags$ul(
+              style = "padding-left: 16px; margin-top: 4px; margin-bottom: 4px;",
+              tags$li(tags$b("Single CSV / Excel sheet:"), " Columns ", tags$code("Department, X, Y, Dept1, Dept2, ...")),
+              tags$li(tags$b("2-sheet Excel:"), " Sheet 1 = ", tags$code("Department, X, Y"), "; Sheet 2 = Flow Matrix."),
+              tags$li(tags$b("Two files:"), " One file for centroids, one file for the flow matrix.")
+            )
+          ),
+          uiOutput(ns("upload_status_ui"))
+        ),
+        
+        # --- Section B: One-Click Lecture Slide Example ---
+        div(
+          class = "pe-example-box",
+          h4(style = "margin-top: 0; font-size: 15px;", "Slide Dataset (Quick Load)"),
+          tags$p(
+            style = "font-size: 12px; color: #334155; margin-bottom: 8px;",
+            "Click below to load the lecture slide dataset (CRAFT Example 10.4) directly."
+          ),
+          div(
+            style = "display: flex; flex-wrap: wrap; gap: 8px;",
+            actionButton(
+              ns("load_example"),
+              "Load Slide Example (CRAFT Ex. 10.4)",
+              class = "btn-info btn-sm"
+            ),
+            actionButton(
+              ns("clear_btn"),
+              "Clear Table",
+              class = "btn-default btn-sm"
+            )
+          )
+        ),
+        
+        # --- Section C: Manual Settings & Editable Tables ---
+        h4("2. Problem Parameters"),
         fluidRow(
           column(
             6,
-            numericInput(ns("n_depts"), "Number of departments", value = 4, min = 2, max = 10, step = 1)
+            numericInput(ns("n_depts"), "Number of departments", value = 4, min = 2, max = 20, step = 1)
           ),
           column(
             6,
             numericInput(ns("unit_cost"), "Cost per unit distance", value = 1, min = 0.01, step = 0.1)
           )
         ),
-        div(
-          style = "margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px;",
-          actionButton(
-            ns("load_example"),
-            "Load Slide Example (CRAFT Ex. 10.4)",
-            class = "btn-info btn-sm"
-          ),
-          actionButton(
-            ns("clear_btn"),
-            "Clear Values",
-            class = "btn-default btn-sm"
-          )
-        ),
         
         hr(),
-        h4("2. Department Centroids (x, y)"),
+        h4("3. Department Centroids (x, y)"),
         div(style = "overflow-x: auto;", uiOutput(ns("coords_ui"))),
         
         hr(),
-        h4("3. Flow Matrix (Trips: From Row -> To Column)"),
+        h4("4. Flow Matrix (Trips: From Row -> To Column)"),
         div(style = "overflow-x: auto;", uiOutput(ns("flow_ui"))),
         
         hr(),
@@ -408,10 +690,10 @@ pairwise_exchange_server <- function(id) {
     rv <- reactiveValues(
       table_data = ex,
       active_data = ex,
-      ui_trigger = 0
+      ui_trigger = 0,
+      upload_status = NULL
     )
     
-    # Helper to safely read current values from UI widgets
     read_current_inputs <- function(n_curr, fallback) {
       names_vec <- character(n_curr)
       x_vec <- numeric(n_curr)
@@ -452,16 +734,84 @@ pairwise_exchange_server <- function(id) {
       list(names = names_vec, x = x_vec, y = y_vec, flow = flow_mat, unit_cost = uc)
     }
     
+    apply_loaded_dataset <- function(res, source_label) {
+      uc <- if (!is.null(input$unit_cost) && !is.na(input$unit_cost) && input$unit_cost > 0) {
+        as.numeric(input$unit_cost)
+      } else {
+        1
+      }
+      res$unit_cost <- uc
+      
+      rv$table_data <- res
+      rv$active_data <- res
+      updateNumericInput(session, "n_depts", value = length(res$names))
+      rv$ui_trigger <- rv$ui_trigger + 1
+      rv$upload_status <- list(
+        type = "success",
+        text = paste0("Loaded ", length(res$names), " departments from ", source_label, ".")
+      )
+    }
+    
+    # Single file upload (.xlsx / .xls / .csv)
+    observeEvent(input$upload_file, {
+      req(input$upload_file)
+      res <- tryCatch(
+        pe_parse_uploaded_file(input$upload_file$datapath, input$upload_file$name),
+        error = function(e) e
+      )
+      if (inherits(res, "error")) {
+        rv$upload_status <- list(type = "danger", text = paste("File error:", conditionMessage(res)))
+        return()
+      }
+      apply_loaded_dataset(res, paste0("'", input$upload_file$name, "'"))
+    })
+    
+    # Two separate files upload (Centroids + Flow Matrix)
+    observeEvent(list(input$upload_coords, input$upload_flow), {
+      if (is.null(input$upload_coords) || is.null(input$upload_flow)) {
+        if (!is.null(input$upload_coords) || !is.null(input$upload_flow)) {
+          rv$upload_status <- list(
+            type = "info",
+            text = "Please upload both the Centroids file and the Flow Matrix file."
+          )
+        }
+        return()
+      }
+      res <- tryCatch({
+        df_c <- pe_read_single_df(input$upload_coords$datapath, input$upload_coords$name)
+        df_f <- pe_read_single_df(input$upload_flow$datapath, input$upload_flow$name)
+        pe_parse_two_tables(df_c, df_f)
+      }, error = function(e) e)
+      
+      if (inherits(res, "error")) {
+        rv$upload_status <- list(type = "danger", text = paste("File error:", conditionMessage(res)))
+        return()
+      }
+      apply_loaded_dataset(
+        res,
+        paste0("'", input$upload_coords$name, "' & '", input$upload_flow$name, "'")
+      )
+    }, ignoreInit = TRUE)
+    
+    output$upload_status_ui <- renderUI({
+      st <- rv$upload_status
+      if (is.null(st)) return(NULL)
+      div(
+        class = paste0("alert alert-", st$type),
+        style = "margin-top: 8px; margin-bottom: 0; padding: 6px 10px; font-size: 12px;",
+        st$text
+      )
+    })
+    
     # Resize tables when department count changes
     observeEvent(input$n_depts, {
       req(input$n_depts)
       new_n <- suppressWarnings(as.integer(input$n_depts))
-      if (is.na(new_n) || new_n < 2 || new_n > 10) return()
+      if (is.na(new_n) || new_n < 2 || new_n > 20) return()
       
       old_n <- length(rv$table_data$names)
       if (new_n == old_n) return()
       
-      # Preserve already-entered values before resizing
       curr <- read_current_inputs(old_n, rv$table_data)
       keep <- min(old_n, new_n)
       
@@ -486,11 +836,12 @@ pairwise_exchange_server <- function(id) {
       rv$ui_trigger <- rv$ui_trigger + 1
     }, ignoreInit = TRUE)
     
-    # Load CRAFT Example 10.4 from Facility Layout slides
+    # Load CRAFT Example 10.4 from lecture slides
     observeEvent(input$load_example, {
       ex_data <- get_slide_example_10_4()
       rv$table_data <- ex_data
       rv$active_data <- ex_data
+      rv$upload_status <- NULL
       updateNumericInput(session, "n_depts", value = length(ex_data$names))
       updateNumericInput(session, "unit_cost", value = ex_data$unit_cost)
       rv$ui_trigger <- rv$ui_trigger + 1
@@ -508,6 +859,7 @@ pairwise_exchange_server <- function(id) {
       )
       rv$table_data <- blank
       rv$active_data <- NULL
+      rv$upload_status <- NULL
       updateNumericInput(session, "unit_cost", value = 1)
       rv$ui_trigger <- rv$ui_trigger + 1
     })
@@ -520,7 +872,7 @@ pairwise_exchange_server <- function(id) {
       rv$active_data <- curr
     })
     
-    # Render editable centroids table
+    # Editable centroids table
     output$coords_ui <- renderUI({
       rv$ui_trigger
       td <- isolate(rv$table_data)
@@ -547,7 +899,7 @@ pairwise_exchange_server <- function(id) {
       )
     })
     
-    # Render editable flow matrix
+    # Editable flow matrix
     output$flow_ui <- renderUI({
       rv$ui_trigger
       td <- isolate(rv$table_data)
@@ -563,7 +915,7 @@ pairwise_exchange_server <- function(id) {
           list(tags$th(td$names[i])),
           lapply(seq_len(n), function(j) {
             if (i == j) {
-              tags$td(style = "background-color: #F1F5F9; color: #94A3B8;", "—")
+              tags$td(style = "background-color: #F1F5F9; color: #94A3B8;", "\u2014")
             } else {
               tags$td(
                 numericInput(
@@ -599,12 +951,12 @@ pairwise_exchange_server <- function(id) {
       run_pairwise_exchange(d$names, d$x, d$y, d$flow, d$unit_cost)
     })
     
-    # Top KPI summary cards
+    # Top KPI cards
     output$summary_ui <- renderUI({
       if (is.null(rv$active_data)) {
         return(div(
           class = "alert alert-info",
-          "Enter centroids and flows on the left (or click 'Load Slide Example'), then click 'Run Pairwise Exchange'."
+          "Upload an Excel/CSV file, load the slide example, or enter values manually on the left, then click 'Run Pairwise Exchange'."
         ))
       }
       res <- solution()
@@ -687,7 +1039,7 @@ pairwise_exchange_server <- function(id) {
             style = "margin-top: 0; font-weight: 700;",
             paste0(
               "Iteration ", h$iteration,
-              " — Starting Cost: ", formatC(h$start_cost, format = "f", digits = 2, big.mark = ","),
+              " \u2014 Starting Cost: ", formatC(h$start_cost, format = "f", digits = 2, big.mark = ","),
               " | Decision: ", h$applied_pair
             )
           ),
