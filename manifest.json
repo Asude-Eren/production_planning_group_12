@@ -2586,7 +2586,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "4a2a9e6620db946f8ecae6f230dddc9d"
+      "checksum": "0598ccba09a4d24b4e4aded05266ed5e"
     },
     "R/aggregate planning/disaggregation.R": {
       "checksum": "c504f28fbe3e794d8efa47b60b49982b"
@@ -2607,7 +2607,7 @@
       "checksum": "662a204ee3d27580d048916b4a39d6ed"
     },
     "R/facility layout/pairwise_exchange.R": {
-      "checksum": "a017307c8ce4f70b5fe0b5f7c649945a"
+      "checksum": "5ddd0eb788bd61ade3d50d68de74880d"
     },
     "R/facility location/load_distance_cog.R": {
       "checksum": "87d67d1e508bedc68deedb0aea77839f"
@@ -2644,6 +2644,9 @@
     },
     "R/inventory planning/eoq_reorder_point.R": {
       "checksum": "40a5a3f8ce97686b11c657abb613b955"
+    },
+    "R/inventory planning/production_lot_size_epq.R": {
+      "checksum": "5c75bca00fed5d018bb8ae5c7763478a"
     },
     "R/learning_curve.R": {
       "checksum": "9b20a6e9c563a628f70a59d1d89a1f05"

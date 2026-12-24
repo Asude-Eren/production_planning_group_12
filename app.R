@@ -156,7 +156,8 @@ ui <- navbarPage(
              tabPanel("ABC Analysis",
                       abc_analysis_ui("abc")),
              tabPanel("EOQ and Reorder Point",
-                      eoq_reorder_point_ui("eoq_rop"))
+                      eoq_reorder_point_ui("eoq_rop")),
+             tabPanel("Production Lot Size (EPQ)", production_lot_size_epq_ui("production_lot_size_epq"))
   )
 )
 
@@ -187,6 +188,7 @@ server <- function(input, output, session) {
   
   abc_analysis_server("abc")
   eoq_reorder_point_server("eoq_rop")
+  production_lot_size_epq_server("production_lot_size_epq")
   
 }
 
